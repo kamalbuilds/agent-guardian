@@ -8,6 +8,9 @@ Agent Guardian extends Lit Protocol with a purpose-built SDK that gives AI agent
 
 **Existing Code** - Extends [Lit Protocol](https://litprotocol.com) (open-source decentralized key management network)
 
+## Demo Video
+
+
 ## Problem
 
 AI agents increasingly need to share sensitive data (API keys, credentials, strategy parameters) with other agents, but there's no standard way to:
