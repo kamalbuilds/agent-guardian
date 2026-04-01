@@ -37,7 +37,9 @@ export class AgentIdentity {
   }
 
   static generate(agentId: string, metadata: Record<string, string> = {}): AgentIdentity {
-    const wallet = ethers.Wallet.createRandom();
+    const randomWallet = ethers.Wallet.createRandom();
+    // Convert HDNodeWallet to Wallet by extracting the private key
+    const wallet = new ethers.Wallet(randomWallet.privateKey);
     return new AgentIdentity(wallet, agentId, metadata);
   }
 

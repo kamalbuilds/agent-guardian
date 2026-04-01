@@ -2,7 +2,7 @@ import { LitNodeClient } from "@lit-protocol/lit-node-client";
 import { LIT_NETWORK } from "@lit-protocol/constants";
 
 export interface AgentGuardianConfig {
-  network?: string;
+  network?: string; // defaults to NagaTest
   debug?: boolean;
 }
 
@@ -12,7 +12,7 @@ export class AgentGuardianClient {
 
   constructor(config: AgentGuardianConfig = {}) {
     this.litClient = new LitNodeClient({
-      litNetwork: (config.network || LIT_NETWORK.DatilTest) as any,
+      litNetwork: (config.network || LIT_NETWORK.NagaTest) as any,
       debug: config.debug ?? false,
     } as any);
   }

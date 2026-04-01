@@ -1,73 +1,62 @@
-import { AgentIdentity, AgentRegistry } from "../src/index.js";
+import { describe, it, expect } from 'vitest';
+import { AgentIdentity } from '../src/core/identity.js';
+import { AgentRegistry } from '../src/core/registry.js';
 
-async function testIdentity() {
-  console.log("=== Agent Identity Tests ===\n");
+describe('AgentIdentity', () => {
+  it('produces deterministic identity from seed', () => {
+    const id1 = AgentIdentity.fromSeed('test-seed-phrase', 'scout-agent');
+    const id2 = AgentIdentity.fromSeed('test-seed-phrase', 'scout-agent');
+    expect(id1.address).toBe(id2.address);
+    expect(id1.publicKey).toBe(id2.publicKey);
+  });
 
-  // Test 1: Deterministic identity from seed
-  console.log("Test 1: Deterministic identity from seed");
-  const id1 = AgentIdentity.fromSeed("test-seed-phrase", "scout-agent");
-  const id2 = AgentIdentity.fromSeed("test-seed-phrase", "scout-agent");
-  console.assert(id1.address === id2.address, "Same seed+agentId should produce same address");
-  console.assert(id1.publicKey === id2.publicKey, "Same seed+agentId should produce same publicKey");
-  console.log(`  Scout agent address: ${id1.address}`);
-  console.log(`  Deterministic: PASS\n`);
+  it('produces different keys for different agent IDs', () => {
+    const scout = AgentIdentity.fromSeed('test-seed-phrase', 'scout-agent');
+    const analyst = AgentIdentity.fromSeed('test-seed-phrase', 'analyst-agent');
+    expect(scout.address).not.toBe(analyst.address);
+  });
 
-  // Test 2: Different agents get different keys
-  console.log("Test 2: Different agents get different keys");
-  const analyst = AgentIdentity.fromSeed("test-seed-phrase", "analyst-agent");
-  console.assert(id1.address !== analyst.address, "Different agentIds should produce different addresses");
-  console.log(`  Scout:   ${id1.address}`);
-  console.log(`  Analyst: ${analyst.address}`);
-  console.log(`  Different keys: PASS\n`);
+  it('signs messages and verifies signatures', async () => {
+    const id = AgentIdentity.fromSeed('test-seed', 'signer');
+    const message = 'Hello from agent at ' + Date.now();
+    const signature = await id.sign(message);
+    expect(signature).toMatch(/^0x/);
+    expect(signature).toHaveLength(132);
+    expect(AgentIdentity.verify(message, signature, id.address)).toBe(true);
+  });
 
-  // Test 3: Real signing and verification
-  console.log("Test 3: Real signing and verification");
-  const message = "Hello from agent scout at " + Date.now();
-  const signature = await id1.sign(message);
-  console.assert(signature.startsWith("0x"), "Signature should be hex");
-  console.assert(signature.length === 132, "Signature should be 65 bytes (132 hex chars with 0x)");
-  const verified = AgentIdentity.verify(message, signature, id1.address);
-  console.assert(verified, "Signature should verify");
-  console.log(`  Message: ${message}`);
-  console.log(`  Signature: ${signature.slice(0, 20)}...`);
-  console.log(`  Verified: ${verified}`);
-  console.log(`  Signing: PASS\n`);
+  it('rejects cross-agent verification', async () => {
+    const agent1 = AgentIdentity.fromSeed('seed', 'agent1');
+    const agent2 = AgentIdentity.fromSeed('seed', 'agent2');
+    const sig = await agent1.sign('test message');
+    expect(AgentIdentity.verify('test message', sig, agent2.address)).toBe(false);
+  });
 
-  // Test 4: Cross-agent verification fails
-  console.log("Test 4: Cross-agent verification fails");
-  const crossVerify = AgentIdentity.verify(message, signature, analyst.address);
-  console.assert(!crossVerify, "Signature should NOT verify with wrong address");
-  console.log(`  Cross-verify with analyst address: ${crossVerify}`);
-  console.log(`  Cross-agent rejection: PASS\n`);
+  it('generates random identities', () => {
+    const r1 = AgentIdentity.generate('random-1');
+    const r2 = AgentIdentity.generate('random-2');
+    expect(r1.address).not.toBe(r2.address);
+    expect(r1.address).toMatch(/^0x/);
+  });
+});
 
-  // Test 5: Registry
-  console.log("Test 5: Agent Registry");
-  const registry = new AgentRegistry("production-seed");
-  const scout = registry.register("scout", { role: "reconnaissance" });
-  const exec = registry.register("executor", { role: "execution" });
-  registry.register("analyst", { role: "analysis" });
+describe('AgentRegistry', () => {
+  it('registers and tracks agents', () => {
+    const registry = new AgentRegistry('prod-seed');
+    registry.register('scout', { role: 'recon' });
+    registry.register('executor', { role: 'exec' });
+    registry.register('analyst', { role: 'analysis' });
+    expect(registry.size()).toBe(3);
+    expect(registry.has('scout')).toBe(true);
+    expect(registry.has('unknown')).toBe(false);
+  });
 
-  console.assert(registry.size() === 3, "Registry should have 3 agents");
-  console.assert(registry.has("scout"), "Registry should have scout");
-
-  const scoutMsg = "scout reporting in";
-  const scoutSig = await scout.sign(scoutMsg);
-  const foundAgent = registry.verifySignature(scoutMsg, scoutSig);
-  console.assert(foundAgent === "scout", "Should identify scout from signature");
-  console.log(`  Registered: ${registry.size()} agents`);
-  console.log(`  Signature lookup: ${foundAgent}`);
-  console.log(`  Registry: PASS\n`);
-
-  // Test 6: Random identity generation
-  console.log("Test 6: Random identity generation");
-  const random1 = AgentIdentity.generate("random-agent-1");
-  const random2 = AgentIdentity.generate("random-agent-2");
-  console.assert(random1.address !== random2.address, "Random agents should have different addresses");
-  console.log(`  Random 1: ${random1.address}`);
-  console.log(`  Random 2: ${random2.address}`);
-  console.log(`  Random generation: PASS\n`);
-
-  console.log("=== All Identity Tests PASSED ===");
-}
-
-testIdentity().catch(console.error);
+  it('verifies signatures and identifies agents', async () => {
+    const registry = new AgentRegistry('test-seed');
+    const scout = registry.register('scout');
+    registry.register('analyst');
+    const msg = 'scout reporting';
+    const sig = await scout.sign(msg);
+    expect(registry.verifySignature(msg, sig)).toBe('scout');
+  });
+});
