@@ -1,0 +1,32 @@
+{
+  "name": "@agent-guardian/sdk",
+  "version": "0.1.0",
+  "description": "Agent identity and conditional decryption policies extending Lit Protocol",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo:create-agent": "tsx examples/create-agent.ts",
+    "demo:encrypt": "tsx examples/encrypt-for-agent.ts",
+    "demo:policies": "tsx examples/policy-demo.ts"
+  },
+  "dependencies": {
+    "@lit-protocol/auth-helpers": "^7.0.0",
+    "@lit-protocol/constants": "^7.0.0",
+    "@lit-protocol/contracts-sdk": "^7.0.0",
+    "@lit-protocol/lit-auth-client": "^7.0.0",
+    "@lit-protocol/lit-node-client": "^7.0.0",
+    "@lit-protocol/types": "^7.0.0",
+    "dotenv": "^16.4.0",
+    "ethers": "^5.7.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  },
+  "license": "MIT"
+}
